@@ -21,3 +21,17 @@ body.ar-runtime #hfCameraStatus[hidden]{display:none!important}
 body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) .hud-bottom{display:none!important}
 body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) #scanReticle{padding-top:var(--hf-status-top,110px);padding-bottom:0}
 @media(orientation:landscape) and (max-height:500px){body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) #scanReticle{padding-right:10px;padding-top:var(--hf-status-top,62px)}}
+
+/* HF2: compact, manually expandable AR control sheet; never resize tracking canvas. */
+body.ar-runtime .hud-bottom[data-hf2]{top:auto!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;left:8px;right:8px;width:auto;max-width:660px;max-height:none!important;margin:0 auto;padding:5px 8px;overflow:visible;display:flex;flex-direction:column;gap:0;background:#102331ed!important;backdrop-filter:none;touch-action:pan-y}
+body.ar-runtime .hud-bottom[data-hf2] .topic-bar{min-height:44px;margin:0;gap:7px;flex-wrap:nowrap;min-width:0}
+body.ar-runtime .hud-bottom[data-hf2] #topicBanner{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+body.ar-runtime .hud-bottom[data-hf2] #markerBadge{display:none}
+body.ar-runtime #arHudToggle{flex:none;min-height:44px;max-width:50%;padding:5px 10px;border:1px solid #74d7d4;border-radius:8px;background:#12626c;color:#fff;font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation}
+body.ar-runtime #arHudContent[hidden]{display:none!important}
+body.ar-runtime #arHudContent{min-height:0;max-height:min(30vh,30dvh,320px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:4px 2px 6px;scrollbar-width:thin}
+body.ar-runtime #arHudContent .hud-controls button{min-height:44px}
+body.ar-runtime #arHudContent .hud-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.ar-runtime #arHudContent .slider-row input{min-width:0}
+body.ar-runtime #arHudContent .uat-diagnostic{max-width:100%;min-width:0}
+@media(orientation:landscape) and (max-height:500px){body.ar-runtime .hud-bottom[data-hf2]{left:auto;right:6px;width:min(38%,360px);max-width:none;margin:0}body.ar-runtime #arHudContent{max-height:min(45dvh,calc(100dvh - var(--hf-status-top,100px) - 68px));max-height:max(0px,min(45dvh,calc(100dvh - var(--hf-status-top,100px) - 68px)))}}

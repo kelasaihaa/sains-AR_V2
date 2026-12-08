@@ -16,3 +16,16 @@
  document.addEventListener('DOMContentLoaded',()=>{if(!window.webarCameraSupported)return;status=document.createElement('div');status.id='hfCameraStatus';status.setAttribute('role','status');document.body.append(status);update();timer=setInterval(update,500);setTimeout(()=>{if(!state.videoReady&&!state.error){timedOut=true;update();}},12000);});
  window.addEventListener('pagehide',()=>{clearInterval(timer);(stream||video?.srcObject)?.getTracks?.().forEach(t=>t.stop());});
 })();
+
+/* HF2: UI only. Existing controls remain mounted; no physics/marker changes. */
+(()=>{'use strict';
+ function init(){const hud=document.querySelector('.hud-bottom[data-hf2]'),button=document.getElementById('arHudToggle'),content=document.getElementById('arHudContent');if(!hud||!button||!content)return;
+ let open=false;function render(){const en=document.documentElement.lang==='en';button.textContent=open?(en?'Hide controls ▼':'Sorok kawalan ▼'):(en?'Controls ▲':'Kawalan ▲');button.setAttribute('aria-expanded',String(open));hud.dataset.hf2=open?'expanded':'compact';content.hidden=!open;}
+ function close(){open=false;render();}
+ button.addEventListener('click',()=>{open=!open;render();});
+ window.addEventListener('ar-stable-lost',close);document.getElementById('rescanBtn')?.addEventListener('click',close);
+ new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ render();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();

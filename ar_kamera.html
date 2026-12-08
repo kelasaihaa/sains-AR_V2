@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
   <link rel="icon" href="data:," />
-  <title>v1.0.3-HF1 | Kamera WebAR 6-Topik — Sains Kejuruteraan DBS10072</title>
+  <title>v1.0.3-HF2 | Kamera WebAR 6-Topik — Sains Kejuruteraan DBS10072</title>
   <script src="./libs/aframe.min.js"></script>
   <script src="./js/runtime_stability.js"></script>
   <script src="./libs/aframe-ar.js"></script>
@@ -142,8 +142,8 @@
     }
   </style>
   <link rel="stylesheet" href="./assets/premium.css" />
-  <link rel="stylesheet" href="./assets/ar_viewport_hotfix.css" />
-  <script src="./js/ar_viewport_hotfix.js"></script>
+  <link rel="stylesheet" href="./assets/ar_viewport_hotfix.css?v=hf2" />
+  <script src="./js/ar_viewport_hotfix.js?v=hf2"></script>
 </head>
 <body class="ar-runtime">
 <script>window.webarCameraSupported=!!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && navigator.mediaDevices.enumerateDevices);if(!window.webarCameraSupported){document.body.classList.add('camera-unavailable');document.write('<template>');}</script>
@@ -359,12 +359,13 @@
   </a-scene>
 
   <!-- HUD Kawalan Bawah (Berubah Dinamik Mengikut Topik 1-6) -->
-  <div class="hud-bottom">
+  <div class="hud-bottom" data-hf2="compact">
     <div class="topic-bar">
       <span id="topicBanner">Topik 5: Jek Hidraulik Prinsip Pascal</span>
       <span id="markerBadge" style="color: #38bdf8;">Marker ID: 5</span>
+      <button type="button" id="arHudToggle" aria-expanded="false" aria-controls="arHudContent">Kawalan ▲</button>
     </div>
-
+    <div class="dock-inner" id="arHudContent" hidden>
     <div class="hud-metrics" id="metricsContainer"></div>
 
     <div class="hud-controls">
@@ -380,6 +381,7 @@
     </div>
     <div id="gestureHint" style="text-align:center;font-size:10px;color:#94a3b8;margin-top:4px;">
       👆 1 jari seret untuk pusing 360° • 🤏 2 jari cubit untuk zoom
+    </div>
     </div>
   </div>
 
