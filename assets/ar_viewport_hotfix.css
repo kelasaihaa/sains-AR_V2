@@ -1,0 +1,23 @@
+/* HF1: isolate the page viewport from AR.js's legacy body resizing. */
+html:has(body.ar-runtime),body.ar-runtime{width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;overscroll-behavior:none;background:#102331!important}
+body.ar-runtime{position:fixed!important;inset:0!important;isolation:isolate;max-width:100vw;max-height:100dvh}
+body.ar-runtime #arjs-video,body.ar-runtime a-scene{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;margin:0!important;transform:translate(-50%,-50%)!important;width:var(--ar-cover-w,100vw)!important;height:var(--ar-cover-h,100dvh)!important;max-width:none!important;max-height:none!important;border:0!important;background:transparent!important}
+body.ar-runtime #arjs-video{z-index:0!important;object-fit:fill!important;pointer-events:none!important;opacity:1!important;visibility:visible!important;display:block!important}
+body.ar-runtime a-scene{z-index:1!important}
+body.ar-runtime a-scene canvas.a-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;background:transparent!important;z-index:1!important}
+body.ar-runtime .hud-top{max-width:calc(100vw - 20px);min-width:0;gap:4px;padding:4px;border-radius:10px}
+body.ar-runtime .hud-top>div:last-child{min-width:0;width:100%;display:flex;flex-wrap:wrap;gap:4px!important}
+body.ar-runtime .hud-top .btn-sm{min-width:0;max-width:100%;font-size:11px;padding:6px 8px;white-space:normal;min-height:36px}
+body.ar-runtime #markerStatus{min-width:0;max-width:100%;overflow-wrap:anywhere}
+body.ar-runtime #scanReticle{width:100vw;max-width:100vw;overflow:hidden;padding-inline:10px}
+body.ar-runtime .reticle-box{width:min(220px,68vw,45dvh);height:min(220px,68vw,45dvh);flex:none}
+body.ar-runtime .reticle-hint{max-width:100%;overflow-wrap:anywhere}
+body.ar-runtime #fileWarnBanner{z-index:10002;overflow:auto}
+body.ar-runtime #cameraPreflight{z-index:10002}
+body.ar-runtime #hfCameraStatus{position:fixed;z-index:9998;left:10px;right:10px;top:var(--hf-status-top,110px);max-width:360px;margin:auto;padding:8px 10px;border-radius:10px;background:#102331ed;border:1px solid #5b96ab;color:#fff;font:12px system-ui;text-align:center;pointer-events:none}
+body.ar-runtime #hfCameraStatus[hidden]{display:none!important}
+@media(orientation:landscape) and (max-height:500px){body.ar-runtime #scanReticle{padding-right:38%;padding-bottom:0}body.ar-runtime .reticle-box{width:min(145px,40dvh);height:min(145px,40dvh)}body.ar-runtime .hud-top>div:last-child{width:auto}body.ar-runtime .hud-top .btn-sm{min-height:32px}body.ar-runtime .hud-bottom{top:var(--hf-status-top,85px)}}
+/* Keep the scanning target clear; controls return automatically when a marker is acquired/pinned. */
+body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) .hud-bottom{display:none!important}
+body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) #scanReticle{padding-top:var(--hf-status-top,110px);padding-bottom:0}
+@media(orientation:landscape) and (max-height:500px){body.ar-runtime:has(#scanReticle:not(.hidden-reticle)) #scanReticle{padding-right:10px;padding-top:var(--hf-status-top,62px)}}
