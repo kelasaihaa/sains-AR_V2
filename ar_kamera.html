@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5" />
+  <link rel="icon" href="data:," />
+  <title>v1.0.3 Runtime Stability Candidate | Kamera WebAR 6-Topik — Sains Kejuruteraan DBS10072</title>
+  <script src="./libs/aframe.min.js"></script>
+  <script src="./js/runtime_stability.js"></script>
+  <script src="./libs/aframe-ar.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    html, body { margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%; background: transparent !important; touch-action: auto; }
+    a-scene, canvas { touch-action: none !important; }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: fixed; top: 10px; left: 10px; right: 10px; z-index: 9999;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-top > * { pointer-events: auto; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(10, 37, 64, 0.90); backdrop-filter: blur(8px);
+      color: #fff; padding: 7px 12px; border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 12px; font-weight: 700; text-decoration: none;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+    .status-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b; transition: background 0.25s;
+    }
+    .status-found .status-dot { background: #10b981; box-shadow: 0 0 10px #10b981; }
+    .status-found { border-color: rgba(16, 185, 129, 0.7); background: rgba(6, 78, 59, 0.9); }
+    .status-pinned { border-color: rgba(56, 189, 248, 0.85); background: rgba(2, 132, 199, 0.9); }
+
+    .btn-sm {
+      background: rgba(15, 23, 42, 0.88); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm:hover { background: #0f172a; color: #38bdf8; }
+    .btn-sm.pinned { background: #0284c7; color: #fff; border-color: #7dd3fc; }
+
+    /* File protocol warning modal */
+    #fileWarnBanner {
+      display: none; position: fixed; inset: 0; z-index: 10000;
+      background: rgba(10, 37, 64, 0.96); color: #fff;
+      padding: 24px; text-align: center; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+    }
+
+    /* Bottom Control HUD */
+    .hud-bottom {
+      position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 10px; right: 10px; z-index: 9999;
+      background: rgba(10, 37, 64, 0.92); backdrop-filter: blur(10px);
+      border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 14px;
+      padding: 8px 12px; color: #fff; max-width: 660px; margin: 0 auto;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .topic-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px; font-size: 11px; font-weight: 800; color: #6ee7b7;
+    }
+
+    .hud-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      margin-bottom: 6px; text-align: center;
+    }
+    @media (max-width: 520px) {
+      .hud-metrics { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-box {
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 8px; padding: 4px 6px;
+    }
+    .metric-lbl { font-size: 9.5px; color: #94a3b8; font-weight: 600; }
+    .metric-val { font-size: 12px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+    .metric-val.green { color: #4ade80; }
+    .metric-val.yellow { color: #fde047; }
+
+    .hud-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .btn-primary {
+      flex: 1; min-width: 145px; padding: 8px 12px; border-radius: 9px; border: none;
+      background: linear-gradient(135deg, #059669, #0284c7); color: #fff;
+      font-weight: 800; font-size: 12.5px; cursor: pointer;
+    }
+    .btn-primary.active { background: linear-gradient(135deg, #d97706, #dc2626); }
+    .btn-preset {
+      padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.9); color: #cbd5e1; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-preset.active { background: #059669; color: #fff; border-color: #34d399; }
+
+    .slider-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 6px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    .slider-row input[type=range] { flex: 1; accent-color: #38bdf8; }
+
+    /* Kotak Panduan Imbasan (Viewfinder Reticle Seperti Pengimbas QR) */
+    #scanReticle {
+      position: fixed; inset: 0; z-index: 9990;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none; transition: opacity 0.35s ease;
+      padding-bottom: 80px;
+    }
+    #scanReticle.hidden-reticle { opacity: 0; }
+    .reticle-box {
+      position: relative; width: 220px; height: 220px; border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.32);
+    }
+    .reticle-corner {
+      position: absolute; width: 34px; height: 34px;
+      border-color: #38bdf8; border-style: solid; border-width: 0;
+    }
+    .rc-tl { top: 0; left: 0; border-top-width: 5px; border-left-width: 5px; border-top-left-radius: 14px; }
+    .rc-tr { top: 0; right: 0; border-top-width: 5px; border-right-width: 5px; border-top-right-radius: 14px; }
+    .rc-bl { bottom: 0; left: 0; border-bottom-width: 5px; border-left-width: 5px; border-bottom-left-radius: 14px; }
+    .rc-br { bottom: 0; right: 0; border-bottom-width: 5px; border-right-width: 5px; border-bottom-right-radius: 14px; }
+    .scan-laser {
+      position: absolute; left: 10px; right: 10px; height: 3px;
+      background: linear-gradient(90deg, transparent, #34d399, #38bdf8, #34d399, transparent);
+      box-shadow: 0 0 12px #34d399;
+      animation: laserSweep 2.1s ease-in-out infinite;
+    }
+    @keyframes laserSweep {
+      0% { top: 14px; opacity: 0.4; }
+      50% { top: 202px; opacity: 1; }
+      100% { top: 14px; opacity: 0.4; }
+    }
+    .reticle-hint {
+      margin-top: 14px; background: rgba(10, 37, 64, 0.92);
+      color: #f8fafc; padding: 7px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; text-align: center;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+  </style>
+  <link rel="stylesheet" href="./assets/premium.css" />
+</head>
+<body class="ar-runtime">
+<script>window.webarCameraSupported=!!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && navigator.mediaDevices.enumerateDevices);if(!window.webarCameraSupported){document.body.classList.add('camera-unavailable');document.write('<template>');}</script>
+
+  <div id="fileWarnBanner">
+    <div style="font-size: 40px;">📷</div>
+    <h2 style="margin: 0; font-size: 20px;">Kamera WebAR Memerlukan Pelayan Tempatan (HTTP/HTTPS)</h2>
+    <p style="margin: 0; max-width: 480px; color: #cbd5e1; font-size: 13px; line-height: 1.6;">
+      Kamera memerlukan konteks selamat: HTTPS atau localhost. Alamat HTTP IP LAN biasa mungkin disekat. / Camera requires a secure context.
+      Sila jalankan <strong>START_AR_SERVER.bat</strong> atau buka versi GitHub Pages anda,
+      atau terus buka Mod Simulasi 3D Tanpa Marker!
+    </p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+      <a id="fallbackSimLink" href="./simulasi_3d.html" class="pill" style="background: #059669; padding: 11px 18px; font-size: 13px;">🧊 Buka Simulasi 3D</a>
+      <a href="./index.html" class="pill" style="padding: 11px 18px; font-size: 13px;">🏠 Portal Utama</a>
+    </div>
+  </div>
+
+  <!-- Kotak Sasaran Imbasan -->
+  <div id="scanReticle">
+    <div class="reticle-box">
+      <div class="reticle-corner rc-tl"></div>
+      <div class="reticle-corner rc-tr"></div>
+      <div class="reticle-corner rc-bl"></div>
+      <div class="reticle-corner rc-br"></div>
+      <div class="scan-laser"></div>
+    </div>
+    <div class="reticle-hint" id="reticleHint">🎯 Letakkan mana-mana MARKER (ID 1–6) di dalam kotak ini</div>
+  </div>
+
+  <!-- HUD Atas -->
+  <div class="hud-top">
+    <a href="./index.html" class="pill">⬅️ <span id="backTxt">Portal</span></a>
+    <a id="switchSimLink" href="./simulasi_3d.html" class="pill">3D</a>
+    <div id="markerStatus" class="pill">
+      <span class="status-dot"></span>
+      <span id="statusTxt">Halakan kamera ke Marker ID 1–6</span>
+    </div>
+    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+      <button id="rescanBtn" class="btn-sm" title="Imbas semula kedudukan marker">🔄 Imbas Semula</button>
+      <button id="pinBtn" class="btn-sm pinned" title="Kekalkan model di skrin walaupun kamera bergerak">📌 Auto-Kekal: ON</button>
+      <button id="tiltBtn" class="btn-sm" title="Tukar sudut 3D">📐 Auto-Sudut</button>
+      <button id="langBtn" class="btn-sm">BM / EN</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Pengawal Berbilang-Marker (ID 1 hingga ID 6 dalam Satu Kamera AR)
+     * Menerapkan mekanisme penstabilan yang sama: Auto-Kekal Screen-Lock + Auto-Sudut + Zero-Spam
+     */
+    AFRAME.registerComponent("multi-marker-follower", {
+      schema: {
+        lerpFactor: { type: "number", default: 0.16 }
+      },
+      init: function () {
+        this.isVisible = false;
+        this.autoHold = true;
+        this.isLockedOnScreen = false;
+        this.activeMarkerId = null;
+        this.lastSeenTime = 0;
+        this.lastEventState = "scanning";
+        this.tiltMode = "auto";
+        this.el.object3D.visible = false;
+
+        this.targetPos = new THREE.Vector3();
+        this.targetQuat = new THREE.Quaternion();
+        this.targetScale = new THREE.Vector3(1, 1, 1);
+        this.centerPos = new THREE.Vector3(0, -0.36, -4.25);
+        this.identityQuat = new THREE.Quaternion();
+        this.zAxis = new THREE.Vector3();
+        this.markers = {};
+        for (let id = 1; id <= 6; id++) {
+          this.markers[id] = document.getElementById("marker-" + id);
+        }
+      },
+      emitStateOnce: function (newState, evtName, markerId) {
+        const key = newState + "-" + (markerId || "");
+        if (this.lastEventState !== key) {
+          this.lastEventState = key;
+          window.dispatchEvent(new CustomEvent(evtName, { detail: { markerId } }));
+        }
+      },
+      applySmartOrientation: function (mQuat) {
+        const inner = document.getElementById("ar-model-root");
+        if (!inner) return;
+        if (this.isLockedOnScreen) {
+          inner.object3D.rotation.set(0.08, 0, 0);
+          return;
+        }
+        if (this.tiltMode === "flat") {
+          inner.object3D.rotation.set(0, 0, 0);
+          return;
+        }
+        if (this.tiltMode === "upright") {
+          inner.object3D.rotation.set(-Math.PI * 0.44, 0, 0);
+          return;
+        }
+        this.zAxis.set(0, 0, -1).applyQuaternion(mQuat);
+        if (this.zAxis.y > 0.55) {
+          inner.object3D.rotation.set(-Math.PI * 0.44, 0, 0);
+        } else {
+          inner.object3D.rotation.set(0, 0, 0);
+        }
+      },
+      resetScan: function () {
+        this.isVisible = false;
+        this.isLockedOnScreen = false;
+        this.activeMarkerId = null;
+        this.el.object3D.visible = false;
+        this.emitStateOnce("scanning", "ar-stable-lost", null);
+      },
+      tick: function (time) {
+        const modelObj = this.el.object3D;
+
+        if (this.isLockedOnScreen && this.autoHold) {
+          modelObj.position.lerp(this.centerPos, 0.14);
+          modelObj.quaternion.slerp(this.identityQuat, 0.14);
+          modelObj.scale.lerp(this.targetScale.set(1, 1, 1), 0.14);
+          return;
+        }
+
+        // Semak kesemua 6 marker (ID 1..6)
+        let foundId = null;
+        let foundObj = null;
+        for (let id = 1; id <= 6; id++) {
+          const m = this.markers[id];
+          if (m && m.object3D && m.object3D.visible === true && m.object3D.position.z < -0.5 && m.object3D.position.z > -20) {
+            foundId = id;
+            foundObj = m.object3D;
+            break;
+          }
+        }
+
+        if (foundObj) {
+          this.lastSeenTime = time;
+          if (this.activeMarkerId !== foundId) {
+            this.activeMarkerId = foundId;
+            if (window.PhysicsLab && PhysicsLab.topicId !== foundId) {
+              PhysicsLab.loadTopic(foundId);
+            }
+          }
+
+          if (this.autoHold) {
+            if (!this.isVisible) {
+              modelObj.position.copy(foundObj.position);
+              if (modelObj.position.z > -3.2) modelObj.position.z = -3.2;
+              modelObj.quaternion.copy(this.identityQuat);
+              modelObj.scale.set(1, 1, 1);
+              modelObj.visible = true;
+              this.isVisible = true;
+            }
+            this.isLockedOnScreen = true;
+            this.applySmartOrientation(this.identityQuat);
+            this.emitStateOnce("held", "ar-stable-held", foundId);
+          } else {
+            this.targetPos.copy(foundObj.position);
+            if (this.targetPos.z > -3.0) this.targetPos.z = -3.0;
+            this.targetQuat.copy(foundObj.quaternion);
+            this.targetScale.copy(foundObj.scale);
+
+            if (!this.isVisible) {
+              modelObj.position.copy(this.targetPos);
+              modelObj.quaternion.copy(this.targetQuat);
+              modelObj.scale.copy(this.targetScale);
+              modelObj.visible = true;
+              this.isVisible = true;
+            } else {
+              const a = this.data.lerpFactor;
+              modelObj.position.lerp(this.targetPos, a);
+              modelObj.quaternion.slerp(this.targetQuat, a);
+              modelObj.scale.lerp(this.targetScale, a);
+            }
+            this.applySmartOrientation(modelObj.quaternion);
+            this.emitStateOnce("found", "ar-stable-found", foundId);
+          }
+        } else {
+          if (this.isVisible && !this.autoHold) {
+            if (time - this.lastSeenTime > 1500) {
+              this.isVisible = false;
+              modelObj.visible = false;
+              this.emitStateOnce("scanning", "ar-stable-lost", null);
+            }
+          }
+        }
+      }
+    });
+  </script>
+
+  <!-- Scene WebAR 6-Marker Serentak (Ringan 640x480 @ 15fps) -->
+  <a-scene
+    embedded
+    renderer="antialias: true; alpha: true; colorManagement: true;"
+    vr-mode-ui="enabled: false"
+    arjs="sourceType: webcam; sourceWidth: 640; sourceHeight: 480; displayWidth: 640; displayHeight: 480; maxDetectionRate: 15; detectionMode: mono_and_matrix; matrixCodeType: 3x3_HAMMING63; cameraParametersUrl: ./libs/camera_para.dat; debugUIEnabled: false;">
+
+    <!-- 6 Sensor Marker Barcode ID 1 hingga 6 -->
+    <a-marker type="barcode" value="1" id="marker-1" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+    <a-marker type="barcode" value="2" id="marker-2" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+    <a-marker type="barcode" value="3" id="marker-3" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+    <a-marker type="barcode" value="4" id="marker-4" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+    <a-marker type="barcode" value="5" id="marker-5" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+    <a-marker type="barcode" value="6" id="marker-6" emitevents="true" smooth="true" smoothCount="6" smoothTolerance="0.015" smoothThreshold="3"></a-marker>
+
+    <!-- Model 3D Penstabil Luar Marker + Gestur Pusing 360 & Pinch-to-Zoom -->
+    <a-entity id="ar-stabilized-rig" multi-marker-follower="lerpFactor: 0.16">
+      <a-entity id="ar-model-root" position="0 0.05 0" rotation="0 0 0">
+        <a-entity id="ar-gesture-pivot" rotation="0 0 0" scale="0.58 0.58 0.58"></a-entity>
+      </a-entity>
+    </a-entity>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <!-- HUD Kawalan Bawah (Berubah Dinamik Mengikut Topik 1-6) -->
+  <div class="hud-bottom">
+    <div class="topic-bar">
+      <span id="topicBanner">Topik 5: Jek Hidraulik Prinsip Pascal</span>
+      <span id="markerBadge" style="color: #38bdf8;">Marker ID: 5</span>
+    </div>
+
+    <div class="hud-metrics" id="metricsContainer"></div>
+
+    <div class="hud-controls">
+      <button id="pressBtn" class="btn-primary">Mulakan Simulasi</button>
+      <button id="preset0Btn" class="btn-preset active">Preset 1</button>
+      <button id="preset1Btn" class="btn-preset">Preset 2</button>
+      <button id="resetBtn" class="btn-preset">🔄</button>
+    </div>
+
+    <div class="slider-row">
+      <span id="sliderLbl" style="font-weight: 700;">Ubah Nilai:</span>
+      <input id="paramSlider" type="range" min="100" max="1000" step="20" value="600" />
+    </div>
+    <div id="gestureHint" style="text-align:center;font-size:10px;color:#94a3b8;margin-top:4px;">
+      👆 1 jari seret untuk pusing 360° • 🤏 2 jari cubit untuk zoom
+    </div>
+  </div>
+
+  <script src="./js/uat_diagnostics.js"></script>
+  <script src="./js/physics_scenes.js"></script>
+  <script src="./js/kinematic_v06.js"></script>
+  <script src="./js/lift_v07.js"></script>
+  <script src="./js/coaster_v08.js"></script>
+  <script src="./js/hydraulic_v09.js"></script>
+  <script src="./js/calorimeter_v10.js"></script>
+  <script src="./js/micrometer_readout.js"></script>
+  <script>
+    if (window.location.protocol === "file:" || window.isSecureContext === false) {
+      document.getElementById("fileWarnBanner").style.display = "flex";
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const hintTopik = Number(params.get("topik"));
+    const initialTopic = (Number.isInteger(hintTopik) && hintTopik >= 1 && hintTopik <= 6) ? hintTopik : 5;
+
+    const rigEl = document.getElementById("ar-stabilized-rig");
+    const rootEl = document.getElementById("ar-model-root");
+    const pivotEl = document.getElementById("ar-gesture-pivot");
+    PhysicsLab.loadTopic(initialTopic, pivotEl);
+
+    // Gestur Sentuhan & Tetikus: 1 Jari Pusing 360° + 2 Jari Pinch-to-Zoom
+    let gDragging = false, gLastX = 0, gLastY = 0;
+    let gRotY = 0, gRotX = 0, gScale = 0.58;
+    let pinchStartDist = 0, pinchStartScale = 0.58;
+
+    function applyPivotTransform() {
+      pivotEl.setAttribute("rotation", `${gRotX.toFixed(1)} ${gRotY.toFixed(1)} 0`);
+      pivotEl.setAttribute("scale", `${gScale.toFixed(3)} ${gScale.toFixed(3)} ${gScale.toFixed(3)}`);
+    }
+    function getTouchDist(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+    function isHudTarget(target) {
+      return target && typeof target.closest === "function" && target.closest(".hud-bottom, .hud-top, .uat-diagnostic, #fileWarnBanner");
+    }
+
+    window.addEventListener("touchstart", (e) => {
+      if (isHudTarget(e.target)) return;
+      if (e.touches.length === 1) {
+        gDragging = true; gLastX = e.touches[0].clientX; gLastY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        gDragging = false;
+        pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+        pinchStartScale = gScale;
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchmove", (e) => {
+      if (isHudTarget(e.target)) return;
+      if (e.touches.length === 1 && gDragging) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - gLastX;
+        const dy = e.touches[0].clientY - gLastY;
+        gLastX = e.touches[0].clientX; gLastY = e.touches[0].clientY;
+        gRotY += dx * 0.55;
+        gRotX = Math.max(-35, Math.min(35, gRotX + dy * 0.35));
+        applyPivotTransform();
+      } else if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const curDist = getTouchDist(e.touches[0], e.touches[1]);
+        gScale = Math.max(0.25, Math.min(1.65, pinchStartScale * (curDist / pinchStartDist)));
+        applyPivotTransform();
+      }
+    }, { passive: false });
+
+    window.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) pinchStartDist = 0;
+      if (e.touches.length === 0) gDragging = false;
+    }, { passive: true });
+
+    window.addEventListener("touchcancel",()=>{gDragging=false;pinchStartDist=0;});
+    window.addEventListener("blur",()=>{gDragging=false;pinchStartDist=0;});
+    window.addEventListener("mousedown", (e) => {
+      if (isHudTarget(e.target)) return;
+      gDragging = true; gLastX = e.clientX; gLastY = e.clientY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!gDragging) return;
+      const dx = e.clientX - gLastX; const dy = e.clientY - gLastY;
+      gLastX = e.clientX; gLastY = e.clientY;
+      gRotY += dx * 0.55; gRotX = Math.max(-35, Math.min(35, gRotX + dy * 0.35));
+      applyPivotTransform();
+    });
+    window.addEventListener("mouseup", () => { gDragging = false; });
+    window.addEventListener("wheel", (e) => {
+      if (isHudTarget(e.target)) return;
+      gScale = Math.max(0.25, Math.min(1.65, gScale * (e.deltaY > 0 ? 0.92 : 1.08)));
+      applyPivotTransform();
+    }, { passive: true });
+
+    // UI Status & Dynamic Topic Sync
+    const statusPill = document.getElementById("markerStatus");
+    const statusTxt = document.getElementById("statusTxt");
+    const scanReticle = document.getElementById("scanReticle");
+    const reticleHint = document.getElementById("reticleHint");
+    const pinBtn = document.getElementById("pinBtn");
+    const rescanBtn = document.getElementById("rescanBtn");
+    const tiltBtn = document.getElementById("tiltBtn");
+    const pressBtn = document.getElementById("pressBtn");
+    const preset0Btn = document.getElementById("preset0Btn");
+    const preset1Btn = document.getElementById("preset1Btn");
+    const paramSlider = document.getElementById("paramSlider");
+
+    let stateMode = "scanning";
+    let detectedId = null;
+    let autoHold = true;
+
+    function refreshStatusText() {
+      const en = PhysicsLab.lang === "en";
+      statusPill.classList.remove("status-found", "status-pinned");
+      if (stateMode === "found") {
+        statusPill.classList.add("status-found");
+        statusTxt.textContent = en ? `✅ Marker ID ${detectedId} Active` : `✅ Marker ID ${detectedId} Aktif`;
+        scanReticle.classList.add("hidden-reticle");
+      } else if (stateMode === "held") {
+        statusPill.classList.add("status-pinned");
+        statusTxt.textContent = en ? `📌 Topic ${detectedId} Held (360° / Zoom)` : `📌 Topik ${detectedId} Dipegang (Pusing / Zoom)`;
+        scanReticle.classList.add("hidden-reticle");
+      } else {
+        const targetHint = (Number.isInteger(hintTopik) && hintTopik >= 1 && hintTopik <= 6) ? `ID ${hintTopik} (1–6)` : "ID 1–6";
+        statusTxt.textContent = en ? `Point camera at Marker ${targetHint}` : `Halakan kamera ke Marker ${targetHint}`;
+        scanReticle.classList.remove("hidden-reticle");
+      }
+      reticleHint.textContent = en
+        ? "🎯 Align any MARKER (ID 1–6) inside this box"
+        : "🎯 Letakkan mana-mana MARKER (ID 1–6) di dalam kotak ini";
+    }
+
+    window.addEventListener("ar-stable-found", (e) => {
+      stateMode = "found";
+      detectedId = e.detail ? e.detail.markerId : PhysicsLab.topicId;
+      refreshStatusText();
+    });
+    window.addEventListener("ar-stable-held", (e) => {
+      stateMode = "held";
+      detectedId = e.detail ? e.detail.markerId : PhysicsLab.topicId;
+      refreshStatusText();
+    });
+    window.addEventListener("ar-stable-lost", () => {
+      stateMode = "scanning";
+      detectedId = null;
+      refreshStatusText();
+    });
+
+    window.onPhysicsLabUpdate = function (meta, calc, lab) {
+      const en = lab.lang === "en";
+      document.documentElement.lang = lab.lang;
+      document.getElementById("topicBanner").textContent = en ? meta.titleEn : meta.titleMs;
+      document.getElementById("markerBadge").textContent = `Marker ID: ${meta.markerId}`;
+      for(const id of ['fallbackSimLink','switchSimLink']) document.getElementById(id).href=`./simulasi_3d.html?topik=${meta.id}`;
+
+      const mCont = document.getElementById("metricsContainer");
+      mCont.innerHTML = calc.metrics.map(m => `
+        <div class="metric-box">
+          <div class="metric-lbl">${en ? m.lblEn : m.lblMs}</div>
+          <div class="metric-val ${m.cls}">${m.val}</div>
+        </div>
+      `).join("");
+
+      document.body.classList.toggle("micro-mode",meta.id===1);
+      updateMicrometerScale(meta,lab);
+      pressBtn.textContent = lab.isActive ? (en ? meta.activeEn : meta.activeMs) : (en ? meta.actionEn : meta.actionMs);
+      pressBtn.classList.toggle("active", lab.isActive);
+
+      preset0Btn.textContent = en ? meta.presets[0].labelEn : meta.presets[0].labelMs;
+      preset1Btn.textContent = en ? meta.presets[1].labelEn : meta.presets[1].labelMs;
+      preset0Btn.classList.toggle("active", lab.presetIdx === 0);
+      preset1Btn.classList.toggle("active", lab.presetIdx === 1);
+
+      document.getElementById("sliderLbl").textContent = en ? meta.slider.lblEn : meta.slider.lblMs;
+      paramSlider.min = meta.slider.min;
+      paramSlider.max = meta.slider.max;
+      paramSlider.step = meta.slider.step;
+      paramSlider.value = lab.sliderVal;
+
+      document.getElementById("gestureHint").textContent = en
+        ? "👆 1 finger drag to rotate 360° • 🤏 2 finger pinch to zoom"
+        : "👆 1 jari seret untuk pusing 360° • 🤏 2 jari cubit untuk zoom";
+      refreshStatusText();
+    };
+
+    rescanBtn.addEventListener("click", () => {
+      const comp = rigEl.components["multi-marker-follower"];
+      if (comp) comp.resetScan();
+      gRotY=0;gRotX=0;gScale=0.58;applyPivotTransform();
+      if(window.resetMicrometerSelection)window.resetMicrometerSelection();
+      if(window.KinematicV06)window.KinematicV06.resetSelection();
+    });
+    pinBtn.addEventListener("click", () => {
+      const comp = rigEl.components["multi-marker-follower"];
+      autoHold = !autoHold;
+      if (comp) {
+        comp.autoHold = autoHold;
+        if (!autoHold) comp.isLockedOnScreen = false;
+      }
+      pinBtn.classList.toggle("pinned", autoHold);
+      pinBtn.textContent = autoHold ? "📌 Auto-Kekal: ON" : "📎 Ikut Kertas";
+      refreshStatusText();
+    });
+
+    const tiltModes = ["auto", "flat", "upright"];
+    const tiltLabels = ["📐 Auto-Sudut", "📐 Meja Rata", "📐 Skrin Tegak"];
+    let tiltIdx = 0;
+    tiltBtn.addEventListener("click", () => {
+      tiltIdx = (tiltIdx + 1) % tiltModes.length;
+      const comp = rigEl.components["multi-marker-follower"];
+      if (comp) {
+        comp.tiltMode = tiltModes[tiltIdx];
+        comp.applySmartOrientation(rigEl.object3D.quaternion);
+      }
+      tiltBtn.textContent = tiltLabels[tiltIdx];
+    });
+
+    pressBtn.addEventListener("click", () => PhysicsLab.toggleAction());
+    preset0Btn.addEventListener("click", () => PhysicsLab.setPreset(0));
+    preset1Btn.addEventListener("click", () => PhysicsLab.setPreset(1));
+    paramSlider.addEventListener("input", (e) => {if(PhysicsLab.topicId!==4)PhysicsLab.setSlider(e.target.value);});
+    paramSlider.addEventListener("change", (e) => {if(PhysicsLab.topicId===4)PhysicsLab.setSlider(e.target.value);});
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      PhysicsLab.reset();
+      if(window.resetMicrometerSelection)window.resetMicrometerSelection();
+      if(window.KinematicV06)window.KinematicV06.resetSelection();
+      gRotY = 0; gRotX = 0; gScale = 0.58;
+      applyPivotTransform();
+    });
+    document.getElementById("langBtn").addEventListener("click", () => {
+      PhysicsLab.setLanguage(PhysicsLab.lang === "ms" ? "en" : "ms");
+    });
+
+    window.addEventListener('camera-error',()=>{
+      const banner=document.getElementById('fileWarnBanner');
+      banner.querySelector('h2').textContent='Kamera tidak tersedia / Camera unavailable';
+      banner.querySelector('p').textContent='Semak kebenaran kamera, HTTPS dan keserasian browser. Gunakan simulasi 3D tanpa kamera sebagai alternatif. / Check camera permission, HTTPS and browser compatibility, or use 3D mode.';
+      banner.style.display='flex';
+    });
+    // Trigger initial render for UI
+    PhysicsLab.updateAll();
+  </script>
+<script src="./qa_runtime.js"></script>
+</template><section id="cameraPreflight" hidden><h2>Kamera tidak tersedia / Camera unavailable</h2><p>HTTPS dan akses kamera diperlukan. Gunakan simulasi 3D tanpa kamera. / Secure context and camera access required.</p><a id="preflightLink" class="pill" href="./simulasi_3d.html">Buka Simulasi 3D / Open 3D simulation</a></section><script>if(!window.webarCameraSupported){const q=Number(new URLSearchParams(location.search).get('topik'));document.getElementById('preflightLink').href='./simulasi_3d.html?topik='+((q>=1&&q<=6&&Number.isInteger(q))?q:5);document.getElementById('cameraPreflight').hidden=false;}</script></body>
+</html>

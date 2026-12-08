@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>v0.6.1 Kinematic Rectification Candidate | Portal AR &amp; 3D Interaktif — Sains Kejuruteraan DBS10072</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 0; background: #f8fafc; color: #0f172a; line-height: 1.55;
+      min-height: 100dvh; display: flex; flex-direction: column;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0a2540 0%, #0f3d5e 60%, #065f46 100%);
+      color: #fff; padding: 22px 18px 26px; border-bottom: 5px solid #10b981;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 16px; width: 100%; }
+    .hero-top {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .badge {
+      background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6ee7b7; padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .hero h1 { margin: 0; font-size: 23px; letter-spacing: -0.02em; }
+    .hero p { margin: 7px 0 0; color: #cbd5e1; font-size: 13.5px; max-width: 760px; }
+
+    main.container { flex: 1; padding-bottom: 26px; }
+
+    /* Bar Pantas 1 Kamera AR Untuk Semua Topik */
+    .quick-ar-bar {
+      margin-top: 18px; background: #fff; border: 2px solid #10b981; border-radius: 16px;
+      padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 6px 20px rgba(5, 150, 105, 0.10);
+    }
+    .quick-ar-bar h2 { margin: 0 0 4px; font-size: 17px; color: #0a2540; }
+    .quick-ar-bar p { margin: 0; font-size: 13px; color: #475569; }
+    .btn-cam-big {
+      display: inline-block; text-decoration: none; padding: 13px 20px; border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #0284c7); color: #fff;
+      font-weight: 800; font-size: 14px; white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    }
+
+    /* Grid 6 Topik */
+    .section-heading {
+      margin: 22px 0 12px; font-size: 15px; font-weight: 800; color: #0a2540;
+      text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .grid-6 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(295px, 1fr)); gap: 14px;
+    }
+    .t-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 14px;
+      padding: 16px; box-shadow: 0 4px 16px rgba(10, 37, 64, 0.05);
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-top: 4px solid #0284c7;
+    }
+    .t-card.highlight { border-top-color: #059669; }
+    .t-head {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+    }
+    .t-tag {
+      font-size: 10.5px; font-weight: 800; color: #047857; background: #ecfdf5;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid #a7f3d0;
+    }
+    .t-mid {
+      font-size: 10.5px; font-weight: 700; color: #475569; font-family: monospace;
+    }
+    .t-card h3 { margin: 0 0 6px; font-size: 16px; color: #0a2540; }
+    .t-card p { margin: 0 0 14px; font-size: 12.5px; color: #475569; }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-sm {
+      flex: 1; text-align: center; text-decoration: none; padding: 9px 10px;
+      border-radius: 9px; font-weight: 700; font-size: 12px; color: #fff;
+    }
+    .btn-ar { background: linear-gradient(135deg, #059669, #0284c7); }
+    .btn-3d { background: #0a2540; }
+
+    footer {
+      text-align: center; font-size: 12px; color: #64748b; padding: 14px;
+      border-top: 1px solid #e2e8f0; background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <span class="badge">DBS10072 SAINS KEJURUTERAAN • GALERI AR &amp; SIMULASI 3D</span>
+        <button id="langToggle" class="lang-btn">🌐 Bahasa: BM</button>
+      </div>
+      <h1 id="heroTitle">Makmal Maya Sains Kejuruteraan (Topik 1 – Topik 6)</h1>
+      <p id="heroSub">
+        Imbas marker AR di mana-mana muka surat buku menggunakan satu Kamera AR, atau pilih topik di bawah untuk meneroka simulasi 3D secara terus tanpa marker.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Pelancar Kamera AR Tunggal (Detect semua ID 1–6) -->
+    <div class="quick-ar-bar">
+      <div>
+        <h2 id="camBarTitle">📷 Satu Kamera AR Untuk Semua 6 Topik (ID 1 – ID 6)</h2>
+        <p id="camBarSub">Tak perlu imbas QR berulang kali! Buka kamera ini sekali dan halakan ke mana-mana marker di dalam buku.</p>
+      </div>
+      <a href="./ar_kamera.html" class="btn-cam-big" id="camBarBtn">Lancarkan Kamera AR ➡️</a>
+    </div>
+
+    <div class="section-heading" id="secHeading">Pilih Topik Pembelajaran (Mod Kamera AR atau Mod 3D Tanpa Marker):</div>
+    <div class="grid-6" id="topicGrid"></div>
+  </main>
+
+  <footer>
+    E-Book Sains Kejuruteraan DBS10072 • Elemen Pembelajaran Interaktif 3D &amp; WebAR
+  </footer>
+
+  <script>
+    const CARDS = [
+      { id: 1, tagMs: "TOPIK 1", tagEn: "TOPIC 1", titleMs: "Tolok Skru Mikrometer (0.01 mm)", titleEn: "Micrometer Screw Gauge (0.01 mm)", descMs: "Pusing bidal 3D untuk mengapit objek ujian, baca skala utama + bidal, dan uji ralat sifar.", descEn: "Rotate the 3D thimble to clamp the test rod, read main + thimble scales, and check zero error." },
+      { id: 2, tagMs: "TOPIK 2", tagEn: "TOPIC 2", titleMs: "Gerakan Linear: Brek Kereta (SUVAT)", titleEn: "Linear Motion: Car Braking (SUVAT)", descMs: "Ubah halaju awal u dan lihat bagaimana jarak brek s meningkat secara kuasa dua.", descEn: "Adjust initial velocity u and observe how braking distance s scales quadratically." },
+      { id: 3, tagMs: "TOPIK 3", tagEn: "TOPIC 3", titleMs: "Lif & Daya Tindak Balas Normal (R)", titleEn: "Elevator & Normal Force (R)", descMs: "Pecut lif ke atas atau ke bawah untuk melihat perubahan bacaan penimbang R berbanding berat mg.", descEn: "Accelerate the lift up or down and watch scale reading R change against weight mg." },
+      { id: 4, tagMs: "TOPIK 4", tagEn: "TOPIC 4", titleMs: "Roller Coaster: Keabadian Tenaga", titleEn: "Roller Coaster: Energy Conservation", descMs: "Lancar gerabak 3D merentasi trek berbukit dan perhati pertukaran Ep ke Ek serta kesan geseran.", descEn: "Launch the 3D coaster cart across hills and watch Ep convert into Ek with optional friction." },
+      { id: 5, tagMs: "TOPIK 5", tagEn: "TOPIC 5", titleMs: "Prinsip Pascal: Jek Hidraulik", titleEn: "Pascal's Principle: Hydraulic Jack", descMs: "Tekan omboh kecil A₁ untuk memindahkan tekanan seragam dan mengangkat beban kereta F₂.", descEn: "Press small piston A₁ to transmit uniform fluid pressure and lift the heavy car F₂.", hl: true },
+      { id: 6, tagMs: "TOPIK 6", tagEn: "TOPIC 6", titleMs: "Kalorimetri & Pemindahan Haba", titleEn: "Calorimetry & Heat Transfer", descMs: "Rendam blok logam panas ke dalam air sejuk untuk melihat aliran haba hingga suhu keseimbangan.", descEn: "Submerge a glowing hot metal block into water to observe heat transfer to thermal equilibrium." }
+    ];
+
+    let lang = "ms";
+    function render() {
+      const en = lang === "en";
+      document.getElementById("langToggle").textContent = en ? "🌐 Language: EN" : "🌐 Bahasa: BM";
+      document.getElementById("heroTitle").textContent = en
+        ? "Engineering Science Virtual Lab (Topics 1 – 6)"
+        : "Makmal Maya Sains Kejuruteraan (Topik 1 – Topik 6)";
+      document.getElementById("heroSub").textContent = en
+        ? "Scan any AR marker page in your textbook using a single AR Camera, or pick any topic below for markerless 3D simulation."
+        : "Imbas marker AR di mana-mana muka surat buku menggunakan satu Kamera AR, atau pilih topik di bawah untuk meneroka simulasi 3D secara terus tanpa marker.";
+      document.getElementById("camBarTitle").textContent = en
+        ? "📷 One AR Camera for All 6 Topics (ID 1 – ID 6)"
+        : "📷 Satu Kamera AR Untuk Semua 6 Topik (ID 1 – ID 6)";
+      document.getElementById("camBarSub").textContent = en
+        ? "No need to rescan QR codes! Open this camera once and point it at any topic marker in the book."
+        : "Tak perlu imbas QR berulang kali! Buka kamera ini sekali dan halakan ke mana-mana marker di dalam buku.";
+      document.getElementById("camBarBtn").textContent = en ? "Launch AR Camera ➡️" : "Lancarkan Kamera AR ➡️";
+      document.getElementById("secHeading").textContent = en
+        ? "Select Topic (AR Camera Mode or Markerless 3D Mode):"
+        : "Pilih Topik Pembelajaran (Mod Kamera AR atau Mod 3D Tanpa Marker):";
+
+      document.getElementById("topicGrid").innerHTML = CARDS.map(c => `
+        <article class="t-card ${c.hl ? "highlight" : ""}">
+          <div>
+            <div class="t-head">
+              <span class="t-tag">${en ? c.tagEn : c.tagMs}</span>
+              <span class="t-mid">Marker ID: ${c.id}</span>
+            </div>
+            <h3>${en ? c.titleEn : c.titleMs}</h3>
+            <p>${en ? c.descEn : c.descMs}</p>
+          </div>
+          <div class="btn-row">
+            <a href="./ar_kamera.html?topik=${c.id}" class="btn-sm btn-ar">${en ? "📷 AR Camera" : "📷 Kamera AR"}</a>
+            <a href="./simulasi_3d.html?topik=${c.id}" class="btn-sm btn-3d">${en ? "🧊 3D Mode" : "🧊 Simulasi 3D"}</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      lang = lang === "ms" ? "en" : "ms";
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
